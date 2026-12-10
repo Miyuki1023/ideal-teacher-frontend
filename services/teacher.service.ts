@@ -23,6 +23,7 @@ export interface UpsertTeacherPayload {
   foto?: string;
   universidades?: string[];
   cursos?: string[];
+  enlaces?: string[];
   biografia?: string;
 }
 
@@ -32,11 +33,37 @@ export const getFeaturedTeachers = (limit = 6) =>
 export const getTeacherStats = () =>
   axios.get<DocentesStats>("/docentes/stats");
 
-export const searchTeachers = (params?: TeacherQueryParams) =>
-  axios.get<PaginatedDocentes>("/docentes", { params });
+export const searchTeachers = (
+  params?: TeacherQueryParams,
+  signal?: AbortSignal,
+) =>
+  axios
+    .get<PaginatedDocentes>("/docentes", { params, signal })
+    .then((response) => {
+      if (Array.isArray(response.data.filters?.cursos)) return response;
 
-export const getTeacherById = (id: string) =>
-  axios.get<Docente>(`/docentes/${id}`);
+      const cursos = [
+        ...new Set(
+          response.data.items.flatMap((teacher) =>
+            Array.isArray(teacher.cursos) ? teacher.cursos : [],
+          ),
+        ),
+      ];
+
+      return {
+        ...response,
+        data: {
+          ...response.data,
+          filters: {
+            ...response.data.filters,
+            cursos,
+          },
+        },
+      };
+    });
+
+export const getTeacherById = (id: string, signal?: AbortSignal) =>
+  axios.get<Docente>(`/docentes/${id}`, { signal });
 
 export const createTeacher = (payload: UpsertTeacherPayload) =>
   axios.post<Docente>("/docentes", payload);

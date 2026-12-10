@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+const isPublicHttpUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      Boolean(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const loginSchema = z.object({
   email: z.string().email("Ingresa un correo electrónico válido"),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
@@ -64,6 +76,26 @@ export const teacherSchema = z.object({
     .optional(),
   universidadesText: z.string().optional(),
   cursosText: z.string().optional(),
+  enlacesText: z.string().max(1200).superRefine((value, context) => {
+    const links = value
+      .split(/\r?\n/)
+      .map((link) => link.trim())
+      .filter(Boolean);
+
+    if (links.length > 12) {
+      context.addIssue({
+        code: "custom",
+        message: "Puedes añadir hasta 12 enlaces públicos",
+      });
+    }
+
+    if (links.some((link) => !isPublicHttpUrl(link))) {
+      context.addIssue({
+        code: "custom",
+        message: "Cada enlace debe comenzar con http:// o https://",
+      });
+    }
+  }),
   biografia: z.string().max(600).optional(),
 });
 

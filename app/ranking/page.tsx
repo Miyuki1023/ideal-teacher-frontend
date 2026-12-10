@@ -13,6 +13,7 @@ import { useToastStore } from "@/store/toast.store";
 import type { Docente, PaginatedDocentes } from "@/types/api";
 
 type RankingSort = "rating" | "reviews";
+const MAX_COMPARE = 4;
 
 export default function RankingPage() {
   const router = useRouter();
@@ -58,10 +59,10 @@ export default function RankingPage() {
       if (current.includes(teacher._id)) {
         return current.filter((id) => id !== teacher._id);
       }
-      if (current.length === 2) {
+      if (current.length === MAX_COMPARE) {
         pushToast({
           variant: "info",
-          title: "Puedes comparar hasta dos docentes",
+          title: `Puedes comparar hasta ${MAX_COMPARE} docentes`,
         });
         return current;
       }
@@ -87,7 +88,7 @@ export default function RankingPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
-            Comparar seleccionados ({selectedIds.length}/2)
+            Comparar seleccionados ({selectedIds.length}/{MAX_COMPARE})
           </button>
         ) : undefined
       }
@@ -138,7 +139,7 @@ export default function RankingPage() {
           className="min-w-0 rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
         >
           <option value="">Todos los cursos</option>
-          {data?.filters.cursos.map((item) => (
+          {data?.filters.cursos?.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>
@@ -223,12 +224,18 @@ export default function RankingPage() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-1">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                        {rank}
+                    {teacher.totalReviews > 0 ? (
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          {rank}
+                        </span>
+                        Puesto en el ranking
                       </span>
-                      Puesto en el ranking
-                    </span>
+                    ) : (
+                      <span className="text-sm font-medium text-muted">
+                        Sin reseñas publicadas
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => toggleCompare(teacher)}
@@ -239,7 +246,11 @@ export default function RankingPage() {
                           : "border border-border text-muted hover:bg-surface-muted"
                       }`}
                     >
-                      {isSelected ? "Seleccionado" : "Comparar"}
+                      {isSelected
+                        ? "En comparación"
+                        : selectedIds.length >= MAX_COMPARE
+                          ? "Límite alcanzado"
+                          : "Comparar"}
                     </button>
                   </div>
                   <TeacherCard teacher={teacher} />

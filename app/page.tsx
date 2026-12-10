@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
   GraduationCap,
   Heart,
   MessageSquareText,
+  Search,
   ShieldCheck,
   Sparkles,
   Star,
@@ -16,6 +18,7 @@ import {
 import { TeacherCard } from "@/components/teachers/TeacherCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TeacherAvatar } from "@/components/ui/TeacherAvatar";
 import {
   getFeaturedTeachers,
   getTeacherStats,
@@ -24,10 +27,18 @@ import { useAuthStore } from "@/store/auth.store";
 import type { Docente, DocentesStats } from "@/types/api";
 
 export default function MainPage() {
+  const router = useRouter();
   const { user } = useAuthStore();
   const [featured, setFeatured] = useState<Docente[]>([]);
   const [stats, setStats] = useState<DocentesStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    router.push(query ? `/teachers?q=${encodeURIComponent(query)}` : "/teachers");
+  };
 
   useEffect(() => {
     let active = true;
@@ -111,86 +122,189 @@ export default function MainPage() {
 
       {/* Hero Section */}
       <main className="flex-1">
-        <section className="relative overflow-hidden border-b border-border bg-surface">
+        <section className="relative isolate overflow-hidden bg-[#10101b] text-white">
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.08),transparent_65%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,rgba(99,102,241,0.34),transparent_42%),radial-gradient(ellipse_at_90%_80%,rgba(124,58,237,0.22),transparent_34%)]"
           />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-            <div className="max-w-3xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/70 dark:text-indigo-300 mb-6">
+          <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+            <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="animate-rise-in max-w-3xl">
+              <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-100 backdrop-blur">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Plataforma inteligente de evaluación docente
+                Una comunidad para elegir con confianza
               </span>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1]">
-                Encuentra al docente ideal con métricas reales de estudiantes.
+              <h1 className="max-w-3xl text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+                Elige tu próximo curso con mejores referencias.
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-muted leading-relaxed max-w-2xl">
-                Compara calificaciones verificadas, estilo pedagógico,
-                puntualidad y cursos dictados en una interfaz diseñada para
-                tomar mejores decisiones académicas.
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                Explora perfiles académicos, contrasta docentes y comparte
+                experiencias reales para que la información importante no se
+                pierda entre grupos y chats.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <form
+                onSubmit={submitSearch}
+                role="search"
+                className="mt-8 flex max-w-2xl items-center gap-2 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur"
+              >
+                <Search className="ml-2 h-5 w-5 shrink-0 text-indigo-200" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  aria-label="Buscar docentes, cursos o universidades"
+                  placeholder="Busca un docente, curso o universidad"
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-white outline-none placeholder:text-slate-400"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-400 focus-visible:outline-white"
+                >
+                  Buscar
+                </button>
+              </form>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Link
                   href={user ? "/home" : "/register"}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-indigo-50"
                 >
                   {user ? "Abrir mi Dashboard" : "Comenzar gratis"}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/teachers"
-                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold hover:bg-surface-muted transition-colors"
+                  href="/compare"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
                 >
-                  Explorar directorio
+                  Compara perfiles
                 </Link>
               </div>
             </div>
 
-            {/* Real Backend Summary Metrics */}
-            <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="relative mx-auto w-full max-w-xl animate-rise-in [animation-delay:120ms]">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/10 blur-2xl"
+              />
+              <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-white/[0.08] p-5 shadow-2xl backdrop-blur-xl sm:p-7">
+                <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-indigo-400/20 blur-3xl" />
+                <div className="relative flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">
+                      Descubrimiento académico
+                    </p>
+                    <h2 className="mt-2 text-xl font-bold sm:text-2xl">
+                      Información en un solo lugar
+                    </h2>
+                  </div>
+                  <span className="rounded-2xl border border-white/10 bg-white/10 p-3 text-indigo-100">
+                    <GraduationCap className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="relative mt-7 grid grid-cols-2 gap-3">
+                  <div className="col-span-2 flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+                    {featured[0] ? (
+                      <>
+                        <TeacherAvatar
+                          name={featured[0].nombre}
+                          src={featured[0].foto}
+                          size="lg"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs text-slate-300">Perfil destacado</p>
+                          <p className="mt-1 truncate font-semibold">
+                            {featured[0].nombre}
+                          </p>
+                          <p className="truncate text-xs text-slate-300">
+                            {featured[0].carrera}
+                          </p>
+                        </div>
+                        <div className="ml-auto shrink-0 text-right">
+                          <p className="inline-flex items-center gap-1 font-bold">
+                            <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+                            {featured[0].totalReviews
+                              ? featured[0].ratingPromedio.toFixed(1)
+                              : "Nuevo"}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            {featured[0].totalReviews} reseñas
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="py-2">
+                        <p className="font-semibold">Perfiles con contexto</p>
+                        <p className="mt-1 text-xs text-slate-300">
+                          Cursos, instituciones, experiencia y enlaces públicos.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-indigo-500/15 p-4">
+                    <p className="text-xs text-indigo-100">Reseñas compartidas</p>
+                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                      {loading ? "…" : stats?.summary.totalReviews ?? "—"}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-fuchsia-500/15 p-4">
+                    <p className="text-xs text-fuchsia-100">Perfiles docentes</p>
+                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                      {loading ? "…" : stats?.summary.totalDocentes ?? "—"}
+                    </p>
+                  </div>
+                </div>
+                <p className="relative mt-4 text-[11px] leading-relaxed text-slate-400">
+                  Indicadores conectados a los datos disponibles; las reseñas no
+                  se generan automáticamente.
+                </p>
+              </div>
+            </div>
+            </div>
+
+            {/* Live metrics from the API */}
+            <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-24 w-full" />
+                  <Skeleton key={i} className="h-24 w-full bg-white/10" />
                 ))
               ) : (
                 <>
-                  <div className="rounded-2xl border border-border bg-background/70 p-4">
-                    <p className="text-xs font-medium text-muted flex items-center gap-1.5">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
                       <Users className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
                       Docentes registrados
                     </p>
-                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                    <p className="mt-2 text-2xl font-bold tabular-nums text-white">
                       {stats ? stats.summary.totalDocentes : "—"}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-border bg-background/70 p-4">
-                    <p className="text-xs font-medium text-muted flex items-center gap-1.5">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
                       <MessageSquareText className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
-                      Reseñas reales
+                      Reseñas compartidas
                     </p>
-                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                    <p className="mt-2 text-2xl font-bold tabular-nums text-white">
                       {stats ? stats.summary.totalReviews : "—"}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-border bg-background/70 p-4">
-                    <p className="text-xs font-medium text-muted flex items-center gap-1.5">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
                       <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
                       Promedio global
                     </p>
-                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                    <p className="mt-2 text-2xl font-bold tabular-nums text-white">
                       {stats && stats.summary.totalReviews > 0
                         ? `${stats.summary.averageRating.toFixed(2)} / 5`
                         : "—"}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-border bg-background/70 p-4">
-                    <p className="text-xs font-medium text-muted flex items-center gap-1.5">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
                       <Heart className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
                       Favoritos guardados
                     </p>
-                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                    <p className="mt-2 text-2xl font-bold tabular-nums text-white">
                       {stats ? stats.summary.totalFavorites : "—"}
                     </p>
                   </div>

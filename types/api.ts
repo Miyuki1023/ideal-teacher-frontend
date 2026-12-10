@@ -20,6 +20,13 @@ export interface AuthResponse {
   user: UserProfile;
 }
 
+export interface RegisterResponse {
+  access_token: string | null;
+  user: UserProfile;
+  confirmationRequired?: boolean;
+  message?: string;
+}
+
 export interface DocenteEtiquetas {
   puntual: number;
   estricto: number;
@@ -34,6 +41,7 @@ export interface Docente {
   nivel: string;
   universidades: string[];
   cursos: string[];
+  enlaces: string[];
   biografia?: string;
   etiquetas: DocenteEtiquetas;
   ratingPromedio: number;
@@ -55,7 +63,7 @@ export interface PaginatedDocentes {
     carreras: string[];
     niveles: string[];
     universidades: string[];
-    cursos: string[];
+    cursos?: string[];
   };
 }
 

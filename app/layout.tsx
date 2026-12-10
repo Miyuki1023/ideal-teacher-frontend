@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Ideal Teacher | Plataforma de Evaluación y Descubrimiento Docente",
   description:
-    "Analiza reseñas reales, métricas pedagógicas y perfiles docentes verificados para elegir a tu profesor ideal.",
+    "Consulta reseñas de la comunidad, métricas pedagógicas y perfiles docentes para elegir tu próximo curso.",
 };
 
 export default function RootLayout({

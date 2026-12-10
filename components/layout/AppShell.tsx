@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   BookOpen,
+  CheckCheck,
+  Clock3,
   GraduationCap,
   Heart,
   LayoutDashboard,
@@ -15,6 +17,7 @@ import {
   Moon,
   Search,
   Settings,
+  Star,
   Sun,
   Trophy,
   GitCompareArrows,
@@ -24,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { getRecentReviews } from "@/services/review.service";
+import { extractApiError } from "@/config/axios";
 import { useAuthStore } from "@/store/auth.store";
 import type { ReviewItem } from "@/types/api";
 
@@ -58,6 +62,9 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [recentReviews, setRecentReviews] = useState<ReviewItem[]>([]);
+  const [notificationLoading, setNotificationLoading] = useState(false);
+  const [notificationError, setNotificationError] = useState<string | null>(null);
+  const [lastActivityRead, setLastActivityRead] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDark, setIsDark] = useState(false);
 
@@ -72,11 +79,48 @@ export function AppShell({
   }, []);
 
   useEffect(() => {
+    const savedReadAt = window.localStorage.getItem(
+      "ideal-teacher-last-activity-read",
+    );
+    setLastActivityRead(savedReadAt ?? new Date().toISOString());
+  }, []);
+
+  useEffect(() => {
     if (!notifOpen) return;
-    getRecentReviews(5)
+    const controller = new AbortController();
+    setNotificationLoading(true);
+    setNotificationError(null);
+    getRecentReviews(8, controller.signal)
       .then((res) => setRecentReviews(res.data))
-      .catch(() => setRecentReviews([]));
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setNotificationError(
+            extractApiError(
+              requestError,
+              "No pudimos actualizar la actividad reciente.",
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setNotificationLoading(false);
+      });
+
+    return () => controller.abort();
   }, [notifOpen]);
+
+  const unreadActivityCount = recentReviews.filter(
+    (review) =>
+      lastActivityRead !== null &&
+      new Date(review.createdAt).getTime() >
+        new Date(lastActivityRead).getTime(),
+  ).length;
+
+  const markActivityRead = () => {
+    const readAt = new Date().toISOString();
+    window.localStorage.setItem("ideal-teacher-last-activity-read", readAt);
+    setLastActivityRead(readAt);
+  };
 
   const toggleTheme = () => {
     const nextDark = !isDark;
@@ -295,6 +339,14 @@ export function AppShell({
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              onClick={() => router.push("/teachers")}
+              aria-label="Buscar docentes"
+              className="rounded-xl border border-border p-2 text-muted hover:bg-surface-muted hover:text-foreground sm:hidden"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
 
             <form
               onSubmit={handleSearchSubmit}
@@ -334,31 +386,66 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
-                aria-label="Actividad reciente"
+                aria-label={`Actividad reciente${unreadActivityCount ? `, ${unreadActivityCount} nuevas` : ""}`}
                 aria-expanded={notifOpen}
                 className="rounded-xl border border-border p-2 text-muted hover:bg-surface-muted hover:text-foreground transition-colors relative"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadActivityCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white"
+                  >
+                    {unreadActivityCount > 9 ? "9+" : unreadActivityCount}
+                  </span>
+                )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-border bg-surface shadow-xl p-4 z-40">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold">Actividad reciente</h3>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-xs text-muted hover:text-foreground"
-                    >
-                      Cerrar
-                    </button>
+                <div className="absolute right-0 z-40 mt-2 max-h-[calc(100dvh-5rem)] w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-border bg-surface p-4 shadow-xl">
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold">Actividad reciente</h3>
+                      <p className="mt-0.5 text-[11px] text-muted">
+                        Nuevas experiencias de la comunidad
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={markActivityRead}
+                        disabled={unreadActivityCount === 0}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40 dark:text-indigo-400"
+                      >
+                        <CheckCheck className="h-3 w-3" aria-hidden="true" />
+                        Leídas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        aria-label="Cerrar actividad reciente"
+                        className="rounded-md p-1 text-xs text-muted hover:bg-surface-muted hover:text-foreground"
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
-                  {recentReviews.length === 0 ? (
+                  {notificationLoading ? (
+                    <div className="space-y-2" aria-label="Cargando actividad">
+                      <div className="h-14 animate-pulse rounded-xl bg-surface-muted" />
+                      <div className="h-14 animate-pulse rounded-xl bg-surface-muted" />
+                    </div>
+                  ) : notificationError ? (
+                    <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                      {notificationError}
+                    </p>
+                  ) : recentReviews.length === 0 ? (
                     <p className="text-xs text-muted py-4 text-center">
-                      Aún no hay reseñas recientes registradas.
+                      Aún no hay reseñas recientes. Cuando alguien comparta una
+                      experiencia, aparecerá aquí.
                     </p>
                   ) : (
-                    <ul className="space-y-2.5 max-h-64 overflow-y-auto">
+                    <ul className="max-h-80 space-y-2.5 overflow-y-auto">
                       {recentReviews.map((rev) => {
                         const author =
                           typeof rev.userId === "object"
@@ -368,23 +455,52 @@ export function AppShell({
                           typeof rev.docenteId === "object"
                             ? rev.docenteId
                             : null;
+                        const isUnread =
+                          lastActivityRead !== null &&
+                          new Date(rev.createdAt).getTime() >
+                            new Date(lastActivityRead).getTime();
                         return (
                           <li
                             key={rev._id}
-                            className="rounded-xl bg-surface-muted/60 p-2.5 text-xs"
+                            className={`rounded-xl border p-3 text-xs ${
+                              isUnread
+                                ? "border-indigo-200 bg-indigo-50/70 dark:border-indigo-900 dark:bg-indigo-950/40"
+                                : "border-border bg-surface-muted/40"
+                            }`}
                           >
-                            <p className="font-medium text-foreground">
-                              {author} calificó con {rev.rating}★
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-medium text-foreground">
+                                {author} compartió una experiencia
+                              </p>
+                              {isUnread && (
+                                <span className="shrink-0 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                                  Nueva
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+                              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                              {rev.rating} de 5
+                              {rev.curso ? ` · ${rev.curso}` : ""}
                             </p>
-                            {teacher && (
+                            {teacher ? (
                               <Link
                                 href={`/teachers/${teacher._id}`}
                                 onClick={() => setNotifOpen(false)}
-                                className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
+                                className="mt-1 block font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
                               >
                                 {teacher.nombre}
                               </Link>
+                            ) : (
+                              <p className="mt-1 font-semibold">Perfil docente actualizado</p>
                             )}
+                            <p className="mt-1 flex items-center gap-1 text-[10px] text-muted">
+                              <Clock3 className="h-3 w-3" aria-hidden="true" />
+                              {new Date(rev.createdAt).toLocaleDateString("es-PE", {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </p>
                           </li>
                         );
                       })}

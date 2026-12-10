@@ -31,8 +31,8 @@ export const getReviewsByTeacher = (docenteId: string) =>
 
 export const getMyReviews = () => axios.get<ReviewItem[]>("/reviews/me");
 
-export const getRecentReviews = (limit = 6) =>
-  axios.get<ReviewItem[]>("/reviews/recent", { params: { limit } });
+export const getRecentReviews = (limit = 6, signal?: AbortSignal) =>
+  axios.get<ReviewItem[]>("/reviews/recent", { params: { limit }, signal });
 
 export const createReview = (payload: CreateReviewPayload) =>
   axios.post<ReviewItem>("/reviews", payload);

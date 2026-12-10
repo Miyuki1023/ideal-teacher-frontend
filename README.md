@@ -2,6 +2,8 @@
 
 Aplicación web responsiva construida con Next.js, React, TypeScript y Tailwind CSS. Consume la API del backend y presenta el catálogo y perfil de docentes, ranking filtrable, comparación, favoritos, ajustes de usuario y administración.
 
+El comparador permite contrastar de dos a cuatro docentes. Los perfiles pueden reunir enlaces profesionales públicos; la búsqueda del directorio se aplaza brevemente y cancela peticiones obsoletas para evitar resultados fuera de orden. Las fotografías se muestran desde su URL original; se recomienda usar WebP o AVIF.
+
 ## Requisitos
 
 - Node.js 22 y npm.

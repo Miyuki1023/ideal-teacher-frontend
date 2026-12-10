@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Heart, MessageSquareText, Star } from "lucide-react";
+import {
+  ArrowUpRight,
+  GitCompareArrows,
+  Heart,
+  MessageSquareText,
+  Star,
+} from "lucide-react";
 import { TeacherAvatar } from "@/components/ui/TeacherAvatar";
 import type { Docente } from "@/types/api";
 
@@ -100,13 +106,22 @@ export function TeacherCard({
           </span>
         </div>
 
-        <Link
-          href={`/teachers/${teacher._id}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-        >
-          Ver perfil
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/compare?ids=${encodeURIComponent(teacher._id)}`}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+          >
+            <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+            Comparar
+          </Link>
+          <Link
+            href={`/teachers/${teacher._id}`}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+          >
+            Ver perfil
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </article>
   );

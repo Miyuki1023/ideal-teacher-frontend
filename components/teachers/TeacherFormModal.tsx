@@ -43,6 +43,7 @@ export function TeacherFormModal({
       foto: "",
       universidadesText: "",
       cursosText: "",
+      enlacesText: "",
       biografia: "",
     },
   });
@@ -58,6 +59,7 @@ export function TeacherFormModal({
         foto: teacher.foto ?? "",
         universidadesText: teacher.universidades.join(", "),
         cursosText: teacher.cursos.join(", "),
+        enlacesText: (teacher.enlaces ?? []).join("\n"),
         biografia: teacher.biografia ?? "",
       });
     } else {
@@ -68,6 +70,7 @@ export function TeacherFormModal({
         foto: "",
         universidadesText: "",
         cursosText: "",
+        enlacesText: "",
         biografia: "",
       });
     }
@@ -80,6 +83,11 @@ export function TeacherFormModal({
         .split(",")
         .map((item) => item.trim())
         .filter(Boolean);
+    const parseLinks = (raw?: string) =>
+      (raw ?? "")
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean);
 
     const payload = {
       nombre: values.nombre.trim(),
@@ -88,6 +96,7 @@ export function TeacherFormModal({
       foto: values.foto?.trim() || undefined,
       universidades: parseList(values.universidadesText),
       cursos: parseList(values.cursosText),
+      enlaces: parseLinks(values.enlacesText),
       biografia: values.biografia?.trim() || undefined,
     };
 
@@ -193,7 +202,7 @@ export function TeacherFormModal({
 
           <div className="sm:col-span-2">
             <label htmlFor="teacher-foto" className="block text-sm font-medium mb-1">
-              URL de fotografía (opcional)
+              URL de fotografía (WebP o AVIF recomendado)
             </label>
             <input
               id="teacher-foto"
@@ -203,6 +212,27 @@ export function TeacherFormModal({
             />
             {errors.foto && (
               <p className="text-xs text-rose-500 mt-1">{errors.foto.message}</p>
+            )}
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="teacher-links" className="block text-sm font-medium mb-1">
+              LinkedIn, web y redes públicas
+            </label>
+            <textarea
+              id="teacher-links"
+              rows={3}
+              {...register("enlacesText")}
+              placeholder={"Un enlace por línea\nhttps://www.linkedin.com/in/..."}
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-muted">
+              Añade solo perfiles públicos que correspondan al docente. Máximo 12.
+            </p>
+            {errors.enlacesText && (
+              <p className="mt-1 text-xs text-rose-500">
+                {errors.enlacesText.message}
+              </p>
             )}
           </div>
 

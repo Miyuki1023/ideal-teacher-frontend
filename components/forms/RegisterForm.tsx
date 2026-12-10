@@ -40,6 +40,17 @@ export default function RegisterForm() {
         carrera: data.carrera?.trim() || undefined,
         universidad: data.universidad?.trim() || undefined,
       });
+      if (res.data.confirmationRequired || !res.data.access_token) {
+        pushToast({
+          variant: "success",
+          title: "Confirma tu correo",
+          description:
+            res.data.message ??
+            "Revisa tu correo y confirma la dirección antes de iniciar sesión.",
+        });
+        router.push("/login");
+        return;
+      }
       setAuth(res.data.user, res.data.access_token);
       pushToast({
         variant: "success",

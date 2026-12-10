@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -24,7 +24,7 @@ import { getMyFavorites, toggleFavorite } from "@/services/favorite.service";
 import { searchTeachers } from "@/services/teacher.service";
 import { useAuthStore } from "@/store/auth.store";
 import { useToastStore } from "@/store/toast.store";
-import type { Docente, PaginatedDocentes } from "@/types/api";
+import type { PaginatedDocentes } from "@/types/api";
 
 function TeachersDirectoryContent() {
   const searchParams = useSearchParams();
@@ -34,6 +34,8 @@ function TeachersDirectoryContent() {
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [carrera, setCarrera] = useState("");
   const [nivel, setNivel] = useState("");
+  const [universidad, setUniversidad] = useState("");
+  const [curso, setCurso] = useState("");
   const [sort, setSort] = useState<"rating" | "reviews" | "recent" | "nombre">(
     "rating",
   );
@@ -46,30 +48,47 @@ function TeachersDirectoryContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-
-  const loadTeachers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await searchTeachers({
-        q: q.trim() || undefined,
-        carrera: carrera || undefined,
-        nivel: nivel || undefined,
-        sort,
-        page,
-        limit: 9,
-      });
-      setData(res.data);
-    } catch (err) {
-      setError(extractApiError(err, "No se pudo cargar el directorio."));
-    } finally {
-      setLoading(false);
-    }
-  }, [q, carrera, nivel, sort, page]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    void loadTeachers();
-  }, [loadTeachers]);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      searchTeachers(
+        {
+          q: q.trim() || undefined,
+          carrera: carrera || undefined,
+          nivel: nivel || undefined,
+          universidad: universidad || undefined,
+          curso: curso || undefined,
+          sort,
+          page,
+          limit: 9,
+        },
+        controller.signal,
+      )
+        .then((response) => setData(response.data))
+        .catch((requestError) => {
+          if (!controller.signal.aborted) {
+            setError(
+              extractApiError(
+                requestError,
+                "No se pudo cargar el directorio.",
+              ),
+            );
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, q.trim() ? 320 : 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [carrera, curso, nivel, page, q, refreshKey, sort, universidad]);
 
   useEffect(() => {
     if (!token) {
@@ -119,16 +138,15 @@ function TeachersDirectoryContent() {
     }
   };
 
-  const handleCreated = (created: Docente) => {
+  const handleCreated = () => {
     setPage(1);
-    void loadTeachers();
-    void created;
+    setRefreshKey((current) => current + 1);
   };
 
   return (
     <AppShell
       title="Directorio de Docentes"
-      subtitle="Explora perfiles académicos, filtra por especialidad y revisa sus calificaciones reales."
+      subtitle="Explora perfiles académicos, filtra por especialidad y consulta las calificaciones registradas."
       headerActions={
         user ? (
           <button
@@ -154,8 +172,8 @@ function TeachersDirectoryContent() {
         aria-label="Filtros de búsqueda"
         className="mb-6 rounded-2xl border border-border bg-surface p-4 shadow-xs"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="relative lg:col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-7">
+          <div className="relative xl:col-span-2">
             <Search
               className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -203,6 +221,40 @@ function TeachersDirectoryContent() {
             {data?.filters.niveles.map((n) => (
               <option key={n} value={n}>
                 {n}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filtrar por universidad"
+            value={universidad}
+            onChange={(event) => {
+              setUniversidad(event.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="">Todas las universidades</option>
+            {data?.filters.universidades.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filtrar por curso"
+            value={curso}
+            onChange={(event) => {
+              setCurso(event.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="">Todos los cursos</option>
+            {data?.filters.cursos?.map((item) => (
+              <option key={item} value={item}>
+                {item}
               </option>
             ))}
           </select>

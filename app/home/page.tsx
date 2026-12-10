@@ -142,7 +142,7 @@ export default function DashboardHomePage() {
                 {stats.summary.totalReviews}
               </p>
               <p className="mt-1 text-xs text-muted">
-                Evaluaciones verificadas de {stats.summary.totalUsers} usuarios
+                Reseñas registradas en la comunidad
               </p>
             </div>
 

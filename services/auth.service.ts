@@ -1,5 +1,9 @@
 import axios from "@/config/axios";
-import type { AuthResponse, UserProfile } from "@/types/api";
+import type {
+  AuthResponse,
+  RegisterResponse,
+  UserProfile,
+} from "@/types/api";
 
 export const loginRequest = (data: { email: string; password: string }) =>
   axios.post<AuthResponse>("/auth/login", data);
@@ -10,7 +14,7 @@ export const registerRequest = (data: {
   password: string;
   carrera?: string;
   universidad?: string;
-}) => axios.post<AuthResponse>("/auth/register", data);
+}) => axios.post<RegisterResponse>("/auth/register", data);
 
 export const getMeRequest = () => axios.get<UserProfile>("/auth/me");
 
