@@ -1,7 +1,13 @@
 import axios, { AxiosError } from "axios";
 
+const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+if (!apiUrl && process.env.NODE_ENV === "production") {
+  throw new Error("NEXT_PUBLIC_API_URL es obligatorio en producción");
+}
+
 const instance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api",
+  baseURL: apiUrl || "http://localhost:4000/api",
   headers: {
     "Content-Type": "application/json",
   },
