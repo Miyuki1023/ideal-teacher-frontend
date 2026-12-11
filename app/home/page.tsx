@@ -69,7 +69,7 @@ export default function DashboardHomePage() {
     };
   }, [hasHydrated, token, user?.role, router]);
 
-  if (!hasHydrated || !token) {
+  if (!hasHydrated || !token || user?.role === "admin") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-6">
         <Skeleton className="h-32 w-full max-w-md" />
