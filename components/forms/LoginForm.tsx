@@ -39,7 +39,9 @@ export default function LoginForm() {
         variant: "success",
         title: `Bienvenido, ${res.data.user.nombre}`,
       });
-      router.push("/home");
+      router.replace(
+        res.data.user.role === "admin" ? "/admin" : "/home",
+      );
     } catch (error) {
       setServerError(
         extractApiError(error, "Credenciales inválidas o error de conexión."),

@@ -40,6 +40,10 @@ export default function DashboardHomePage() {
       router.replace("/login");
       return;
     }
+    if (user?.role === "admin") {
+      router.replace("/admin");
+      return;
+    }
 
     let active = true;
     setLoading(true);
@@ -63,7 +67,7 @@ export default function DashboardHomePage() {
     return () => {
       active = false;
     };
-  }, [hasHydrated, token, router]);
+  }, [hasHydrated, token, user?.role, router]);
 
   if (!hasHydrated || !token) {
     return (
